@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Carson Roof - Multiplayer Chase</title>
+    <!-- Google Fonts for arcade/futuristic style -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <!-- Game UI Container (Hidden by default to prevent visual flashes before lobby) -->
+    <div id="game-ui" class="hidden-hud">
+      <!-- Game HUD -->
+      <div id="hud">
+        <!-- Pause Trigger (Top Left) -->
+        <button id="pause-trigger" class="hud-btn" title="Pause Game (ESC)">
+          <svg viewBox="0 0 24 24" width="24" height="24">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+        </button>
+
+        <!-- Phase Progress / Boss HP (Top Center) -->
+        <div id="center-hud-panel">
+          <!-- Spheres Collection Progress -->
+          <div id="phase-progress" class="glass-panel">
+            <span class="label">SPHERES COLLECTED</span>
+            <div class="progress-container">
+              <div id="progress-bar-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <span id="progress-val-text" class="value-text">0 / 10</span>
+          </div>
+
+          <!-- Boss Fight Health Bar (Hidden by default) -->
+          <div id="boss-panel" class="glass-panel hidden">
+            <div class="boss-header">
+              <span class="boss-title">BOSS CHASER</span>
+              <span id="boss-hp-text" class="boss-hp-value">5 / 5 HP</span>
+            </div>
+            <div class="boss-bar-container">
+              <div id="boss-hp-bar" class="boss-fill" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scoreboard / Leaderboard (Top Right) -->
+        <div id="scoreboard-panel" class="glass-panel">
+          <div class="panel-header">
+            <h3>LEADERBOARD</h3>
+            <span class="pulse-dot"></span>
+          </div>
+          <div id="leaderboard-list">
+            <div class="leaderboard-item loading">Waiting for players...</div>
+          </div>
+        </div>
+
+        <!-- Speedometer (Bottom Left) -->
+        <div id="speedometer-panel" class="glass-panel">
+          <div class="speed-gauge">
+            <svg viewBox="0 0 100 100" class="gauge-svg">
+              <circle class="gauge-bg" cx="50" cy="50" r="45"></circle>
+              <circle class="gauge-fill" id="speed-gauge-fill" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
+            </svg>
+            <div class="speed-readout">
+              <span id="speed-val">00</span>
+              <span class="speed-unit">KM/H</span>
+            </div>
+          </div>
+          <div class="speed-details">
+            <div class="boost-meter">
+              <span class="label">BOOST</span>
+              <div class="bar-container">
+                <div id="boost-charge" class="bar-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls Helper (Bottom Right) -->
+        <div id="controls-hud-helper" class="glass-panel">
+          <div class="keyboard-grid">
+            <div class="key-row">
+              <div id="key-w" class="kbd-key">W</div>
+            </div>
+            <div class="key-row">
+              <div id="key-a" class="kbd-key">A</div>
+              <div id="key-s" class="kbd-key">S</div>
+              <div id="key-d" class="kbd-key">D</div>
+            </div>
+            <div class="key-row-wide">
+              <div id="key-space" class="kbd-key wide">SPACE (BRAKE)</div>
+            </div>
+            <div class="key-row-wide">
+              <div id="key-shift" class="kbd-key wide">SHIFT (BOOST)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alarm/Warning Banner Overlay -->
+      <div id="boss-warning-banner" class="warning-banner hidden">
+        <div class="warning-content">
+          <div class="warning-icon">⚠</div>
+          <h2 class="warning-title">WARNING: ENEMY BOSS INBOUND</h2>
+          <p class="warning-subtitle">RAM THE BOSS AT HIGH SPEED TO DESTROY IT!</p>
+        </div>
+      </div>
+
+      <!-- Pause Menu Overlay -->
+      <div id="pause-menu" class="overlayhidden hidden">
+        <div class="overlay-card glass-panel">
+          <h1 class="neon-title">PAUSED</h1>
+          <p class="neon-subtitle">MULTIPLAYER CHASE ACTIVE</p>
+          
+          <div class="menu-buttons">
+            <button id="btn-resume" class="menu-btn primary">RESUME GAME</button>
+            <button id="btn-how-to" class="menu-btn">HOW TO PLAY</button>
+            <button id="btn-reset-scores" class="menu-btn danger hidden">RESET SCORES (HOST)</button>
+            <button id="btn-quit" class="menu-btn">DISCONNECT</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- How To Play Modal -->
+      <div id="how-to-play-modal" class="overlayhidden hidden">
+        <div class="overlay-card glass-panel">
+          <h2>HOW TO PLAY</h2>
+          <div class="modal-content">
+            <div class="instruction-group">
+              <h4>DESKTOP CONTROLS</h4>
+              <ul>
+                <li><strong>W / Arrow Up</strong>: Accelerate</li>
+                <li><strong>S / Arrow Down</strong>: Brake / Reverse</li>
+                <li><strong>A / Arrow Left</strong>: Steer Left</li>
+                <li><strong>D / Arrow Right</strong>: Steer Right</li>
+                <li><strong>Left Shift</strong>: Nitro Boost</li>
+                <li><strong>Spacebar</strong>: Handbrake</li>
+                <li><strong>Escape (ESC)</strong>: Toggle Pause Menu</li>
+              </ul>
+            </div>
+            <div class="instruction-group">
+              <h4>GAMEPLAY PHASES</h4>
+              <p><strong>Phase 1: Collection</strong> - Drive around and collect 10 glowing spheres collectively to summon the Boss.</p>
+              <p><strong>Phase 2: Boss Fight</strong> - An AI Boss car spawns and fires explosive red fireballs at players. Ram the Boss at high speed to deal damage (requires impact speed > 4).</p>
+              <p><strong>Phase 3: Victory</strong> - Defeat the Boss to show the End Screen for all!</p>
+            </div>
+          </div>
+          <button id="btn-close-how-to" class="menu-btn">CLOSE</button>
+        </div>
+      </div>
+
+      <!-- Victory / Game Over Overlay -->
+      <div id="victory-screen" class="overlayhidden hidden">
+        <div class="overlay-card glass-panel victory-card">
+          <div class="trophy-container">🏆</div>
+          <h1 class="victory-title">VICTORY</h1>
+          <p class="victory-subtitle">THE BOSS HAS BEEN DEFEATED!</p>
+          
+          <!-- Winner Podium -->
+          <div id="winner-banner">
+            <span class="crown">👑</span>
+            <span id="winner-name">Player Name</span>
+            <span id="winner-score" class="winner-score-tag">250 PTS</span>
+          </div>
+          
+          <hr class="separator"/>
+          
+          <h3>FINAL RANKINGS</h3>
+          <div id="victory-leaderboard">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="menu-buttons" style="margin-top: 25px;">
+            <button id="btn-play-again" class="menu-btn primary hidden">PLAY AGAIN (HOST)</button>
+            <button id="btn-exit-lobby" class="menu-btn">QUIT LOBBY</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
